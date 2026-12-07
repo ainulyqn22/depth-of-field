@@ -158,25 +158,31 @@ export default function PhotographyGraphic({
   const convertUnits = system === "Imperial" ? toImperial : toMetric;
 
   const svgRef = useRef<SVGSVGElement>(null);
-  const mouseDownRef = useRef(false);
-  function onMouseDown() {
-    mouseDownRef.current = true;
-  }
-  function onMouseUp() {
-    mouseDownRef.current = false;
-  }
-  function onMouseMove(evt: React.MouseEvent<SVGSVGElement, MouseEvent>) {
-    if (mouseDownRef.current) {
-      const pt = svgRef.current!.createSVGPoint(); // Created once for document
+  const draggingPointerRef = useRef<number | null>(null);
+  function updateDistance(clientX: number, clientY: number) {
+    const svg = svgRef.current;
+    const matrix = svg?.getScreenCTM();
+    if (!svg || !matrix) return;
 
-      pt.x = evt.clientX;
-      pt.y = evt.clientY;
-
-      const cursorpt = pt.matrixTransform(
-        svgRef.current!.getScreenCTM()!.inverse()
-      );
-      const x = Math.max(5, Math.min(farDistanceInInches, cursorpt.x));
-      onChangeDistance?.(x);
+    const point = svg.createSVGPoint();
+    point.x = clientX;
+    point.y = clientY;
+    const position = point.matrixTransform(matrix.inverse());
+    onChangeDistance?.(Math.max(5, Math.min(farDistanceInInches, position.x)));
+  }
+  function onPointerDown(evt: React.PointerEvent<SVGSVGElement>) {
+    draggingPointerRef.current = evt.pointerId;
+    evt.currentTarget.setPointerCapture(evt.pointerId);
+    updateDistance(evt.clientX, evt.clientY);
+  }
+  function onPointerMove(evt: React.PointerEvent<SVGSVGElement>) {
+    if (draggingPointerRef.current === evt.pointerId) {
+      updateDistance(evt.clientX, evt.clientY);
+    }
+  }
+  function onPointerEnd(evt: React.PointerEvent<SVGSVGElement>) {
+    if (draggingPointerRef.current === evt.pointerId) {
+      draggingPointerRef.current = null;
     }
   }
 
@@ -223,12 +229,14 @@ export default function PhotographyGraphic({
   return (
     <svg
       ref={svgRef}
-      onMouseDown={onMouseDown}
-      onMouseUp={onMouseUp}
-      onMouseMove={onMouseMove}
+      onPointerDown={onPointerDown}
+      onPointerMove={onPointerMove}
+      onPointerUp={onPointerEnd}
+      onPointerCancel={onPointerEnd}
+      onLostPointerCapture={onPointerEnd}
       xmlns="http://www.w3.org/2000/svg"
       viewBox={`-43.5 0 ${farDistanceInInches} ${height + 12}`}
-      style={{ width: "100%", height: "auto", color: textColor }}
+      style={{ width: "100%", height: "auto", color: textColor, touchAction: "pan-y" }}
     >
       <defs>
         <style>

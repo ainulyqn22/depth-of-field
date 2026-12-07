@@ -521,7 +521,7 @@ const cropFactor = isCustomSensor
 
       <Flex direction={{ base: "column", lg: "row" }} align="flex-start">
       <Box flex="1" minW={0} w="100%">
-      <Box p={2} pt={4}>
+      <Box px={{ base: 3, md: 2 }} pt={4}>
         <PhotographyGraphic
           distanceToSubjectInInches={distanceToSubjectInInches}
           nearFocalPointInInches={nearFocalPointInInches}
@@ -538,8 +538,8 @@ const cropFactor = isCustomSensor
       </Box>
 
       {/* ── DoF Stats Panel ── */}
-      <Box px={6} pt={2}>
-        <SimpleGrid columns={4} spacing={3}>
+      <Box px={{ base: 4, md: 6 }} pt={2}>
+        <SimpleGrid columns={{ base: 2, sm: 4 }} spacing={{ base: 2, md: 3 }}>
           {[
             {
               label: t.near,
@@ -620,7 +620,7 @@ const cropFactor = isCustomSensor
       </Box>
 
       {/* ── Controls ── */}
-      <Box px={6}>
+      <Box px={{ base: 4, md: 6 }}>
         <Box pt={4}>
           <Flex gap={2} align="center">
             <Flex w="20%" justify="flex-end" align="center" gap={1.5}>
@@ -749,7 +749,7 @@ const cropFactor = isCustomSensor
                 step={1}
               >
                 {distanceMarks.map(({ label, value }) => (
-                  <SliderMark key={value} value={value} {...labelStyles}>
+                  <SliderMark key={value} value={value} {...labelStyles} display={{ base: "none", md: "block" }}>
                     {label}
                   </SliderMark>
                 ))}
@@ -789,7 +789,7 @@ const cropFactor = isCustomSensor
               >
                 {focalMarks
                   .map((val) => (
-                  <SliderMark key={val} value={val} {...labelStyles}>
+                  <SliderMark key={val} value={val} {...labelStyles} display={{ base: "none", md: "block" }}>
                     {val}
                   </SliderMark>
                 ))}
@@ -844,7 +844,7 @@ const cropFactor = isCustomSensor
                 step={0.1}
               >
                 {[0.8, 1.4, 1.8, 2.8, 4, 5.6, 8, 11, 16, 22].filter((v) => v >= apertureMin).map((val) => (
-                  <SliderMark key={val} value={val} {...labelStyles}>
+                  <SliderMark key={val} value={val} {...labelStyles} display={{ base: "none", md: "block" }}>
                     {val}
                   </SliderMark>
                 ))}
@@ -1042,13 +1042,14 @@ const cropFactor = isCustomSensor
       <Box
         w={{ base: "100%", lg: "420px" }}
         flexShrink={0}
-        px={{ base: 6, lg: 4 }}
-        pt={{ base: 4, lg: 6 }}
+        display={{ base: "contents", lg: "block" }}
+        px={{ lg: 4 }}
+        pt={{ lg: 6 }}
         pb={4}
         position={{ base: "static", lg: "sticky" }}
         top={0}
-        order={{ base: -1, lg: 0 }}
       >
+        <Box order={{ base: -1, lg: 0 }} px={{ base: 4, lg: 0 }} pt={{ base: 4, lg: 0 }} w="100%">
         <MonitorView
           focalLength={focalLengthInMillimeters}
           aperture={aperture}
@@ -1072,9 +1073,10 @@ const cropFactor = isCustomSensor
           logView={isLog && !lutPreview}
           profileTag={isLog ? `${logProfile!.name}${lutPreview ? " + LUT" : ""}` : ""}
         />
+        </Box>
 
         {/* Light & exposure controls */}
-        <Box mt={4} bg={cardBg} border="1px" borderColor={borderColor} rounded="lg" p={3}>
+        <Box order={{ base: 1, lg: 0 }} w={{ base: "calc(100% - 32px)", lg: "auto" }} mx={{ base: 4, lg: 0 }} mt={4} bg={cardBg} border="1px" borderColor={borderColor} rounded="lg" p={3}>
           <Text fontSize="xs" fontWeight="semibold" color={mutedText} textTransform="uppercase" letterSpacing="wider" mb={2}>
             {t.light}
           </Text>

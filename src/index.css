@@ -17,3 +17,17 @@ body {
 svg text {
   fill: currentColor;
 }
+
+@media (pointer: coarse) {
+  .chakra-select,
+  .chakra-button,
+  .chakra-icon-button,
+  .chakra-slider {
+    min-height: 44px;
+  }
+
+  .chakra-slider__thumb {
+    width: 22px;
+    height: 22px;
+  }
+}
