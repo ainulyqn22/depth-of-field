@@ -262,6 +262,22 @@ const [customSensorHeight, setCustomSensorHeight] = useState(24);
     if (!lens) return [3, 100, 200, 300, 400];
     return [focalMin, Math.round((focalMin + focalMax) / 2), focalMax];
   })();
+  const apertureMarks = (() => {
+    if (apertureMin >= 22) return [22];
+    const marks = [apertureMin];
+    for (const value of [2.8, 5.6, 8, 11, 16]) {
+      const last = marks[marks.length - 1];
+      if (
+        value > last &&
+        (value - last) / (22 - apertureMin) >= 0.16 &&
+        (22 - value) / (22 - apertureMin) >= 0.16
+      ) {
+        marks.push(value);
+      }
+    }
+    marks.push(22);
+    return marks;
+  })();
   const changeFocal = (f: number) => {
     setFocalLengthInMillimeters(f);
     if (lens) setAperture((a) => Math.max(a, maxApertureAt(lens, f)));
@@ -836,7 +852,7 @@ const cropFactor = isCustomSensor
                 <Icon as={TbAperture} boxSize={4} color={mutedText} />
                 <Text fontSize="sm">{t.aperture}</Text>
               </Flex>
-              <Text display={{ base: "block", xl: "none" }} fontSize="xs" color={mutedText}>
+              <Text fontSize="xs" color={mutedText}>
                 f/{aperture.toFixed(1)}
               </Text>
             </Flex>
@@ -851,7 +867,7 @@ const cropFactor = isCustomSensor
                 max={22}
                 step={0.1}
               >
-                {[0.8, 1.4, 1.8, 2.8, 4, 5.6, 8, 11, 16, 22].filter((v) => v >= apertureMin).map((val) => (
+                {apertureMarks.map((val) => (
                   <SliderMark key={val} value={val} {...labelStyles} display={{ base: "none", md: "block" }}>
                     {val}
                   </SliderMark>
