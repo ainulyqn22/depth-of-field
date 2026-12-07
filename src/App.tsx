@@ -258,13 +258,9 @@ const [customSensorHeight, setCustomSensorHeight] = useState(24);
     applyLens(l);
   };
   const focalMarks = (() => {
-    const std = [14, 28, 35, 50, 70, 85, 100, 135, 155, 200];
-    if (!lens || isPrime) return std;
-    const gap = (focalMax - focalMin) / 10;
-    const inner = std.filter(
-      (v) => v > focalMin + gap && v < focalMax - gap
-    );
-    return [focalMin, ...inner, focalMax];
+    if (isPrime) return [];
+    if (!lens) return [3, 100, 200, 300, 400];
+    return [focalMin, Math.round((focalMin + focalMax) / 2), focalMax];
   })();
   const changeFocal = (f: number) => {
     setFocalLengthInMillimeters(f);
