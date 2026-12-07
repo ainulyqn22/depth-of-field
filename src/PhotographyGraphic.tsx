@@ -41,6 +41,31 @@ const HumanAtDesk = () => (
   />
 );
 
+const Flower = () => (
+  <g transform="scale(0.34)">
+    <path d="M0 24 V9 M0 17 Q-8 10 -10 15 Q-5 20 0 17 M0 19 Q8 12 10 17 Q5 22 0 19" fill="none" stroke="currentColor" strokeWidth="1.5" />
+    {[0, 60, 120, 180, 240, 300].map((angle) => (
+      <ellipse key={angle} cx="0" cy="5" rx="2.5" ry="5" transform={`rotate(${angle} 0 9)`} fill="currentColor" />
+    ))}
+    <circle cx="0" cy="9" r="2.5" fill="#eab308" />
+  </g>
+);
+
+const Tree = () => (
+  <g>
+    <path d="M-3 70 L-2 35 H2 L3 70 Z" fill="currentColor" />
+    <path d="M0 0 L-18 38 H-10 L-22 53 H22 L10 38 H18 Z" fill="currentColor" />
+  </g>
+);
+
+const Stars = () => (
+  <g fill="currentColor">
+    {[[0, 7], [-11, 15], [12, 20], [-6, 29], [8, 35]].map(([x, y]) => (
+      <path key={`${x}-${y}`} d={`M${x} ${y - 3} L${x + 1} ${y - 1} L${x + 3} ${y} L${x + 1} ${y + 1} L${x} ${y + 3} L${x - 1} ${y + 1} L${x - 3} ${y} L${x - 1} ${y - 1} Z`} />
+    ))}
+  </g>
+);
+
 // SUBJECTS is shared by App and this component; keeping it here avoids moving
 // the large inline SVG paths into a separate module.
 // eslint-disable-next-line react-refresh/only-export-components
@@ -65,6 +90,9 @@ export const SUBJECTS = {
     graphic: LargeDog,
     height: 40,
   },
+  Flower: { graphic: Flower, height: 9 },
+  Tree: { graphic: Tree, height: 70 },
+  Stars: { graphic: Stars, height: 45 },
 };
 
 function findXAtY(
@@ -142,6 +170,7 @@ export default function PhotographyGraphic({
   verticalFieldOfView,
   textColor,
   onChangeDistance,
+  atInfinity = false,
 }: {
   distanceToSubjectInInches: number;
   nearFocalPointInInches: number;
@@ -154,6 +183,7 @@ export default function PhotographyGraphic({
   textColor?: string;
   subject: keyof typeof SUBJECTS;
   onChangeDistance?: (distance: number) => void;
+  atInfinity?: boolean;
 }) {
   const convertUnits = system === "Imperial" ? toImperial : toMetric;
 
@@ -171,6 +201,7 @@ export default function PhotographyGraphic({
     onChangeDistance?.(Math.max(5, Math.min(farDistanceInInches, position.x)));
   }
   function onPointerDown(evt: React.PointerEvent<SVGSVGElement>) {
+    if (!onChangeDistance) return;
     draggingPointerRef.current = evt.pointerId;
     evt.currentTarget.setPointerCapture(evt.pointerId);
     updateDistance(evt.clientX, evt.clientY);
@@ -328,7 +359,7 @@ export default function PhotographyGraphic({
         fontSize={3}
         textAnchor="middle"
       >
-        {convertUnits(distanceToSubjectInInches, 0)}
+        {atInfinity ? "∞" : convertUnits(distanceToSubjectInInches, 0)}
       </text>
 
       <g fill="#aaa">

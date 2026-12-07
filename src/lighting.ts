@@ -126,6 +126,20 @@ export const SCENES: LightScene[] = [
     }),
   },
   {
+    id: "astro",
+    ev: -5,
+    kelvin: 4000,
+    palette: outdoor({
+      skyTop: "#050a25",
+      skyBottom: "#17244a",
+      groundTop: "#151a2a",
+      groundBottom: "#0b1127",
+      hills: "#0b1127",
+      trees: ["#0b1127", "#111831", "#0b1127"],
+      lightsOpacity: 0,
+    }),
+  },
+  {
     id: "hall",
     ev: 7,
     kelvin: 3200,

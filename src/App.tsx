@@ -200,6 +200,7 @@ function App() {
   const [focalLengthInMillimeters, setFocalLengthInMillimeters] = useState(50);
   const [aperture, setAperture] = useState(1.8);
   const [subject, setSubject] = useState("Human");
+  const isInfinityFocus = subject === "Stars";
   const [system, setSystem] = useState<(typeof SYSTEMS)[number]>("Metric");
   const [sensor, setSensor] = useState("35mm (full frame)");
   const [customSensorWidth, setCustomSensorWidth] = useState(36);
@@ -288,14 +289,16 @@ const cropFactor = isCustomSensor
     focalLengthInMillimeters +
     (focalLengthInMillimeters * focalLengthInMillimeters) /
       (aperture * circleOfConfusionInMillimeters);
-  const depthOfFieldFarLimitInMM =
-    (hyperFocalDistanceInMM * distanceToSubjectInMM) /
-    (hyperFocalDistanceInMM -
-      (distanceToSubjectInMM - focalLengthInMillimeters));
-  const depthOfFieldNearLimitInMM =
-    (hyperFocalDistanceInMM * distanceToSubjectInMM) /
-    (hyperFocalDistanceInMM +
-      (distanceToSubjectInMM - focalLengthInMillimeters));
+  const depthOfFieldFarLimitInMM = isInfinityFocus
+    ? Infinity
+    : (hyperFocalDistanceInMM * distanceToSubjectInMM) /
+      (hyperFocalDistanceInMM -
+        (distanceToSubjectInMM - focalLengthInMillimeters));
+  const depthOfFieldNearLimitInMM = isInfinityFocus
+    ? hyperFocalDistanceInMM
+    : (hyperFocalDistanceInMM * distanceToSubjectInMM) /
+      (hyperFocalDistanceInMM +
+        (distanceToSubjectInMM - focalLengthInMillimeters));
 
   const farDistanceInInches = 360;
   const nearFocalPointInInches = clamp(
@@ -322,10 +325,10 @@ const cropFactor = isCustomSensor
   // ── Derived photography values
   const hyperFocalDistanceInInches = hyperFocalDistanceInMM / 25.4;
   const isInfinityFar =
-    depthOfFieldFarLimitInMM / 25.4 > farDistanceInInches ||
+    isInfinityFocus || depthOfFieldFarLimitInMM / 25.4 > farDistanceInInches ||
     depthOfFieldFarLimitInMM <= 0;
   const totalDofInches = farFocalPointInInches - nearFocalPointInInches;
-  const canSetHyperfocal = hyperFocalDistanceInInches <= farDistanceInInches;
+  const canSetHyperfocal = !isInfinityFocus && hyperFocalDistanceInInches <= farDistanceInInches;
 
   // 35mm equivalent focal length (only relevant when not on full frame)
   const equivalentFocalLength = Math.round(
@@ -340,7 +343,9 @@ const cropFactor = isCustomSensor
   // DoF use-case character based on total depth
   const totalDofFeet = totalDofInches / 12;
   const dofCharacter =
-    totalDofFeet < 0.5
+    isInfinityFocus
+      ? { label: "Astrophotography", color: "purple" }
+      : totalDofFeet < 0.5
       ? { label: t.categories.macro, color: "purple" }
       : totalDofFeet < 3
       ? { label: t.categories.portrait, color: "blue" }
@@ -433,7 +438,7 @@ const cropFactor = isCustomSensor
     Math.max(0, Math.log2(effIso / 100)) * 0.045 * Math.sqrt(cropFactor)
   );
   const shakeLimit = Math.round(focalLengthInMillimeters * cropFactor);
-  const hasShakeRisk = !isVideo && shutter > 1 / shakeLimit;
+  const hasShakeRisk = !isInfinityFocus && !isVideo && shutter > 1 / shakeLimit;
   const selectScene = (id: string) => {
     setSceneId(id);
     const sc = SCENES.find((x) => x.id === id);
@@ -523,7 +528,7 @@ const cropFactor = isCustomSensor
       <Box flex="1" minW={0} w="100%">
       <Box px={{ base: 3, md: 2 }} pt={4}>
         <PhotographyGraphic
-          distanceToSubjectInInches={distanceToSubjectInInches}
+          distanceToSubjectInInches={isInfinityFocus ? farDistanceInInches - 15 : distanceToSubjectInInches}
           nearFocalPointInInches={nearFocalPointInInches}
           farFocalPointInInches={farFocalPointInInches}
           farDistanceInInches={farDistanceInInches}
@@ -533,7 +538,8 @@ const cropFactor = isCustomSensor
           system={system}
           verticalFieldOfView={verticalFieldOfView}
           textColor={graphicTextColor}
-          onChangeDistance={(val) => setDistanceToSubjectInInches(val)}
+          onChangeDistance={isInfinityFocus ? undefined : (val) => setDistanceToSubjectInInches(val)}
+          atInfinity={isInfinityFocus}
         />
       </Box>
 
@@ -543,7 +549,7 @@ const cropFactor = isCustomSensor
           {[
             {
               label: t.near,
-              value: convertUnits(nearFocalPointInInches, 0),
+              value: convertUnits(isInfinityFocus ? hyperFocalDistanceInInches : nearFocalPointInInches, 0),
             },
             {
               label: t.far,
@@ -735,10 +741,15 @@ const cropFactor = isCustomSensor
                 </Text>
               </Flex>
               <Text display={{ base: "block", xl: "none" }} fontSize="xs" color={mutedText}>
-                {convertUnits(distanceToSubjectInInches, 1)}
+                {isInfinityFocus ? "∞" : convertUnits(distanceToSubjectInInches, 1)}
               </Text>
             </Flex>
             <Box flexGrow={1}>
+              {isInfinityFocus ? (
+                <Text fontSize="sm" fontWeight="semibold" color={mutedText}>
+                  ∞ · Focus at infinity
+                </Text>
+              ) : (
               <Slider
                 aria-label="distance to subject"
                 colorScheme="blue"
@@ -758,6 +769,7 @@ const cropFactor = isCustomSensor
                 </SliderTrack>
                 <SliderThumb />
               </Slider>
+              )}
             </Box>
           </Flex>
         </Box>
@@ -969,7 +981,20 @@ const cropFactor = isCustomSensor
                     if (
                       SUBJECTS[evt?.target?.value as keyof typeof SUBJECTS]
                     ) {
-                      setSubject(evt?.target?.value);
+                      const nextSubject = evt.target.value;
+                      setSubject(nextSubject);
+                      if (nextSubject === "Flower") setDistanceToSubjectInInches(24);
+                      if (nextSubject === "Tree") setDistanceToSubjectInInches(240);
+                      if (nextSubject === "Stars") {
+                        selectScene("astro");
+                        resetGear();
+                        setFocalLengthInMillimeters(14);
+                        setAperture(2.8);
+                        setShutterM(15);
+                        setIso(1600);
+                        setShootMode("photo");
+                        setExpMode("M");
+                      }
                     }
                   }}
                 >
@@ -1053,13 +1078,13 @@ const cropFactor = isCustomSensor
         <MonitorView
           focalLength={focalLengthInMillimeters}
           aperture={aperture}
-          distanceInInches={distanceToSubjectInInches}
+          distanceInInches={isInfinityFocus ? farDistanceInInches : distanceToSubjectInInches}
           sensorHeightMM={sensorHeight}
           cocMM={circleOfConfusionInMillimeters}
           subject={subject as keyof typeof SUBJECTS}
-          hudLabel={convertUnits(distanceToSubjectInInches, 0)}
+          hudLabel={isInfinityFocus ? "∞" : convertUnits(distanceToSubjectInInches, 0)}
           title={t.monitor}
-          caption={scene.palette.indoor ? t.monitorCaptionIndoor : t.monitorCaption}
+          caption={isInfinityFocus ? "Stars are at optical infinity; the near limit shows where foreground objects become sharp." : scene.palette.indoor ? t.monitorCaptionIndoor : t.monitorCaption}
           palette={scene.palette}
           exposureDelta={exposureDelta}
           cast={cast}
@@ -1084,7 +1109,7 @@ const cropFactor = isCustomSensor
           <Select size="sm" value={sceneId} onChange={(e) => selectScene(e.target.value)}
             bg={nativeSelectStyles.bg} color={nativeSelectStyles.color} borderColor={nativeSelectStyles.borderColor} iconColor={nativeSelectStyles.iconColor} sx={nativeSelectStyles.sx}>
             {SCENES.map((sc) => (
-              <option key={sc.id} value={sc.id}>{t.scenes[sc.id]}</option>
+              <option key={sc.id} value={sc.id}>{t.scenes[sc.id] ?? (sc.id === "astro" ? "Astro night" : sc.id)}</option>
             ))}
           </Select>
 

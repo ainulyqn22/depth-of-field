@@ -124,9 +124,12 @@ export default function MonitorView({
   }
 
   const subjectBlur = stdDev(d);
+  const subjectOffsetY = subject === "Flower"
+    ? -(bbox.y + bbox.h / 2)
+    : EYE_HEIGHT - (bbox.y + bbox.h);
   const focusBox = {
     x: VB_W / 2 - (bbox.w * scaleAt(d)) / 2 - 4,
-    y: VB_H / 2 + (EYE_HEIGHT - bbox.h) * scaleAt(d) - 4,
+    y: VB_H / 2 + (subjectOffsetY + bbox.y) * scaleAt(d) - 4,
     w: bbox.w * scaleAt(d) + 8,
     h: bbox.h * scaleAt(d) * 0.35 + 8,
   };
@@ -172,6 +175,11 @@ export default function MonitorView({
             <linearGradient id="mon-ground" x1="0" y1="0" x2="0" y2="1">
               <stop offset="0%" stopColor={P.groundTop} />
               <stop offset="100%" stopColor={P.groundBottom} />
+            </linearGradient>
+            <linearGradient id="mon-night-sky" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stopColor="#050a25" />
+              <stop offset="70%" stopColor="#17244a" />
+              <stop offset="100%" stopColor="#485378" />
             </linearGradient>
             {P.lights.map((c, i) => (
               <radialGradient key={i} id={`mon-bokeh-${i}`}>
@@ -238,6 +246,18 @@ export default function MonitorView({
           </defs>
 
           <g clipPath="url(#mon-frame)">
+          {subject === "Stars" ? (
+            <g>
+              <rect width={VB_W} height={VB_H} fill="url(#mon-night-sky)" />
+              <ellipse cx={170} cy={95} rx={145} ry={22} transform="rotate(-32 170 95)" fill="#c6c7df" opacity={0.09} />
+              {Array.from({ length: 85 }, (_, i) => {
+                const x = (i * 137.51 + 19) % VB_W;
+                const y = (i * 73.79 + 11) % 155;
+                return <circle key={i} cx={x} cy={y} r={i % 9 === 0 ? 1.25 : 0.5} fill="#f8f6e9" opacity={0.5 + (i % 4) * 0.13} />;
+              })}
+              <path d="M0 170 L35 145 L68 160 L100 131 L138 165 L185 142 L235 169 L270 150 L300 171 V200 H0 Z" fill="#0b1127" />
+            </g>
+          ) : (
           <g filter="url(#mon-expose)">
             {/* Sky + ground (horizon at camera height = frame centre) */}
             <rect x={0} y={0} width={VB_W} height={VB_H / 2 + 1} fill="url(#mon-sky)" />
@@ -300,7 +320,7 @@ export default function MonitorView({
             <g filter="url(#mon-b-subj)">
               <g transform={layer(d)}>
                 <g
-                  transform={`translate(${-(bbox.x + bbox.w / 2)} ${EYE_HEIGHT - (bbox.y + bbox.h)})`}
+                  transform={`translate(${-(bbox.x + bbox.w / 2)} ${subjectOffsetY})`}
                   fill="#2d2a32"
                 >
                   <g ref={subjRef}>
@@ -323,6 +343,7 @@ export default function MonitorView({
             </g>
 
           </g>
+          )}
             {noise > 0.01 && (
               <rect x={0} y={0} width={VB_W} height={VB_H} filter="url(#mon-grain)" opacity={noise} style={{ mixBlendMode: "overlay" }} />
             )}
@@ -336,7 +357,7 @@ export default function MonitorView({
             </g>
 
             {/* AF box */}
-            {focusBox.w < VB_W * 1.2 && (
+            {subject !== "Stars" && focusBox.w < VB_W * 1.2 && (
               <rect
                 x={focusBox.x}
                 y={focusBox.y}
