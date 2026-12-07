@@ -3,6 +3,6 @@ import react from "@vitejs/plugin-react";
 
 // https://vitejs.dev/config/
 export default defineConfig({
-  base: "/depth-of-field/",
+  base: process.env.VERCEL ? "/" : "/depth-of-field/",
   plugins: [react()],
 });
